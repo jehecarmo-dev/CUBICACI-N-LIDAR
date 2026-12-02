@@ -587,6 +587,21 @@
             if (hCap > 0.3 && hCap < Hf - 0.05 && lenTop > 0.08 && lid.length >= 0.5 * expect) { shape.hTop = hCap + 0.01; shape.capped = true; }
           }
         }
+        // Fin de la cara inclinada: si la cara del cajón deja de tener puntos bastante antes del borde
+        // (y todavía lejos de la pared del frente), el cajón termina ahí aunque su tapa no se vea en el
+        // escaneo (queda tapada por el propio cajón). Por encima de esa altura el espacio es útil.
+        if (shape.fitted && !shape.capped) {
+          const onFace = [];
+          for (let i = 0; i < count; i++) {
+            const h = H[i], w = W[i], df = lFront - L[i];
+            if (h < 0.3 || h > Hf + 0.05 || w < shape.w0 + 0.04 || w > shape.w1 - 0.04 || df < 0.15) continue;
+            if (Math.abs(L[i] - (shape.a + shape.b * h)) < 0.05) onFace.push(h);
+          }
+          if (onFace.length >= 200) {
+            const hFace = percentile(onFace, 0.98), dfTop = lFront - (shape.a + shape.b * hFace);
+            if (hFace > 0.3 && hFace < Hf - 0.08 && dfTop > 0.2) { shape.hTop = hFace + 0.02; shape.capped = true; shape.faceEnd = true; }
+          }
+        }
         deadRect = shape;
         // altura del volumen muerto en cada celda: bajo la cara inclinada, hasta la pared del frente
         for (let il = 0; il < NL; il++) for (let iw = 0; iw < NW; iw++) {
