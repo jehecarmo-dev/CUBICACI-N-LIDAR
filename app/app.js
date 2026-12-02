@@ -578,7 +578,7 @@
         await Registro.backupToFolder(folder, S.rec, buildCsv(await safeList()), await respaldoExtras());
         $('saveState').textContent = `✓ Guardado en historial y en "${folder.name}/${Registro.placaDir(S.rec)}"`;
       } catch (e) { console.error(e); alert('Se guardó en el historial, pero no se pudo escribir en la carpeta de respaldo: ' + e.message); renderSaveState(); }
-    } else if (!Registro.folderSupported()) {
+    } else if (esMovil || !Registro.folderSupported()) {
       // tableta / celular: el navegador no escribe en carpetas → ZIP con la carpeta de la placa,
       // enviado a la app de OneDrive con el menú Compartir (o descargado si el teléfono no lo permite)
       try {
@@ -595,6 +595,8 @@
   // ---- envío del respaldo a la app de OneDrive (tableta / celular, sin registro en Microsoft)
   const carpeta008 = () => String(S.cfg.rutaRespaldo || 'la carpeta de cubicaciones').replace(/^OneDrive[^\\/]*[\\/]/, '');
   const esAndroid = /Android/i.test(navigator.userAgent);
+  // tableta o celular (aunque el navegador diga que admite carpetas, en el teléfono no sirve)
+  const esMovil = esAndroid || /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function puedeCompartir(file) {
     try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; }
   }
@@ -1074,8 +1076,10 @@
   // ================================================================== respaldo
   async function renderBackup() {
     const box = $('backupState'), h = await Registro.getFolder();
-    if (!Registro.folderSupported()) {
-      box.innerHTML = '<div class="alert warn">Este navegador no permite carpeta de respaldo automática. Usa Edge o Chrome, o descarga cada registro con "Descargar".</div>';
+    if (esMovil || !Registro.folderSupported()) {
+      box.innerHTML = esMovil
+        ? `<div class="alert info">En tableta y celular: al pulsar <b>Guardar</b> se prepara el respaldo de la placa y aparece el botón <b>Enviar a OneDrive</b> (o <b>Abrir OneDrive</b>) para dejarlo en <b>${esc(carpeta008())}</b>.</div>`
+        : '<div class="alert warn">Este navegador no permite carpeta de respaldo automática. Usa Edge o Chrome, o descarga cada registro con "Descargar".</div>';
       $('btnFolder').disabled = true; $('btnBackupAll').disabled = true; $('btnImportFolder').disabled = true; return;
     }
     const ruta = S.cfg.rutaRespaldo || '';
@@ -1499,7 +1503,7 @@
     }
     // aviso inicial si hay registros sin carpeta de respaldo
     const n = (await safeList()).length, h = await Registro.getFolder().catch(() => null);
-    if (n && !h && Registro.folderSupported() && !Nube.configurado()) setStatus(`Hay ${n} cubicación(es) guardadas solo en este navegador. Configura una carpeta de respaldo en "Historial y control".`, 'err');
+    if (n && !h && !esMovil && Registro.folderSupported() && !Nube.configurado()) setStatus(`Hay ${n} cubicación(es) guardadas solo en este navegador. Configura una carpeta de respaldo en "Historial y control".`, 'err');
   })();
   window.addEventListener('beforeunload', e => { if (S.rec && !S.saved) { e.preventDefault(); e.returnValue = ''; } });
 })();
