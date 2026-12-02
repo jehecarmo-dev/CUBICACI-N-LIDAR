@@ -6,7 +6,7 @@
      "Hay una versión nueva · Actualizar". Nada se pierde: el historial vive
      en IndexedDB, aparte de esta caché.
    ========================================================================= */
-const VERSION = '2.7.3';
+const VERSION = '2.7.4';
 const CACHE = 'cubicacion-' + VERSION;
 const ARCHIVOS = [
   './', 'index.html', 'estilos.css', 'app.js', 'cubicaje.js', 'estado.js', 'registro.js', 'nube.js', 'visor3d.js', 'graficos.js',

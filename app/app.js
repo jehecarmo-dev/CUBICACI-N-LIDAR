@@ -423,13 +423,23 @@
   // "Tomar foto" abre la cámara de la tableta/celular (capture); "Desde la galería" elige fotos ya tomadas
   ['fCam', 'fFoto'].forEach(id => $(id).addEventListener('change', async e => {
     const files = [...(e.target.files || [])]; e.target.value = '';
-    for (const f of files) { if (S.photos.length >= MAX_FOTOS) { alert(`Máximo ${MAX_FOTOS} fotos por cubicación.`); break; } try { S.photos.push(await shrinkImage(f, 1600)); } catch (err) { console.error(err); } }
+    const malas = [];
+    for (const f of files) {
+      if (S.photos.length >= MAX_FOTOS) { alert(`Máximo ${MAX_FOTOS} fotos por cubicación.`); break; }
+      try { S.photos.push(await shrinkImage(f, 1600)); }
+      catch (err) { console.error(err); malas.push(f.name || 'foto'); }
+    }
     setPhotos(S.photos, true);
+    if (malas.length) alert(`No se pudo leer ${malas.length === 1 ? 'la foto' : malas.length + ' fotos'}: ${malas.join(', ')}.` +
+      (malas.some(n => /\.hei[cf]$/i.test(n)) ? '\nLas fotos HEIC del iPhone no se pueden leer aquí: en el iPhone ve a Ajustes → Cámara → Formatos → "Más compatible", o envíalas como JPG.' : '\nIntenta con otra foto o tómala de nuevo.'));
   }));
   function setPhotos(list, dirty) {
     S.photos = list;
     $('fotos').innerHTML = list.map((u, i) => `<span class="foto"><img src="${u}" alt="Foto ${i + 1}"><button title="Quitar foto" data-i="${i}">×</button></span>`).join('');
     $('fotos').querySelectorAll('button').forEach(b => b.onclick = () => { S.photos.splice(+b.dataset.i, 1); setPhotos(S.photos, true); });
+    // la cámara toma UNA foto por vez: el botón invita a tomar la siguiente
+    const cam = $('fCam').parentElement;
+    if (cam && cam.firstChild && cam.firstChild.nodeType === 3) cam.firstChild.nodeValue = list.length ? `📷 Tomar otra foto (${list.length}/${MAX_FOTOS})` : '📷 Tomar foto';
     if (S.rec) { S.rec.photos = list.slice(); S.rec.photo = list[0] || null; if (dirty) markDirty(); }
   }
   // ================================================================== firmas en pantalla
